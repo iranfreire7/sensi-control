@@ -396,10 +396,9 @@ class _SensitivityPageState extends State<SensitivityPage> with WidgetsBindingOb
               Icon(Icons.info_outline, color: pink, size: 17),
               SizedBox(width: 8),
               Expanded(child: Text(
-                'Estes valores ficam salvos como referência. Eles ainda não '
-                'aplicam filtros ao Free Fire nem alteram as configurações '
-                'globais da tela. A compatibilidade será avaliada antes de '
-                'prometer esse tipo de ajuste.',
+                'O brilho altera a configuração geral da tela quando a autorização está ativa. '
+                'Contraste, saturação e nitidez continuam salvos apenas como referência; '
+                'não aplicam filtros ao Free Fire.',
                 style: TextStyle(color: Colors.white70, fontSize: 10, height: 1.4),
               )),
             ],
