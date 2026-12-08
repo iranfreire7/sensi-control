@@ -39,6 +39,7 @@ class SensitivityPage extends StatefulWidget {
 
 class _SensitivityPageState extends State<SensitivityPage> {
   double x = 95, y = 85;
+  double brightness = 50, contrast = 50, saturation = 50, sharpness = 50;
   String profile = 'Personalizado';
   bool loading = true;
 
@@ -61,6 +62,10 @@ class _SensitivityPageState extends State<SensitivityPage> {
     setState(() {
       x = prefs.getDouble('sensi_x') ?? 95;
       y = prefs.getDouble('sensi_y') ?? 85;
+      brightness = prefs.getDouble('visual_brightness') ?? 50;
+      contrast = prefs.getDouble('visual_contrast') ?? 50;
+      saturation = prefs.getDouble('visual_saturation') ?? 50;
+      sharpness = prefs.getDouble('visual_sharpness') ?? 50;
       profile = prefs.getString('sensi_profile') ?? 'Personalizado';
       if (!presets.containsKey(profile)) profile = 'Personalizado';
       loading = false;
@@ -71,6 +76,10 @@ class _SensitivityPageState extends State<SensitivityPage> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble('sensi_x', x);
     await prefs.setDouble('sensi_y', y);
+    await prefs.setDouble('visual_brightness', brightness);
+    await prefs.setDouble('visual_contrast', contrast);
+    await prefs.setDouble('visual_saturation', saturation);
+    await prefs.setDouble('visual_sharpness', sharpness);
     await prefs.setString('sensi_profile', profile);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -165,6 +174,8 @@ class _SensitivityPageState extends State<SensitivityPage> {
                   _axisCard('Eixo Y', 'Movimento vertical', y,
                     Icons.swap_vert_rounded,
                     (v) => _change(newY: v)),
+                  const SizedBox(height: 18),
+                  _visualCard(),
                   const SizedBox(height: 18),
                   SizedBox(
                     height: 54,
@@ -271,6 +282,80 @@ class _SensitivityPageState extends State<SensitivityPage> {
         ),
       ],
     ),
+  );
+
+  Widget _visualCard() => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: panel,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: pink.withValues(alpha: .25)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Row(children: [
+          Icon(Icons.tune_rounded, color: pink),
+          SizedBox(width: 9),
+          Text('AJUSTES VISUAIS', style: TextStyle(
+            fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+        ]),
+        const SizedBox(height: 5),
+        const Text('Personalize suas referências de imagem.',
+          style: TextStyle(color: Colors.white54, fontSize: 11)),
+        const SizedBox(height: 14),
+        _visualSlider('Brilho', brightness, Icons.wb_sunny_outlined,
+          (v) => setState(() => brightness = v)),
+        _visualSlider('Contraste', contrast, Icons.tonality_rounded,
+          (v) => setState(() => contrast = v)),
+        _visualSlider('Saturação', saturation, Icons.color_lens_outlined,
+          (v) => setState(() => saturation = v)),
+        _visualSlider('Nitidez', sharpness, Icons.center_focus_strong_rounded,
+          (v) => setState(() => sharpness = v)),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.black26,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline, color: pink, size: 17),
+              SizedBox(width: 8),
+              Expanded(child: Text(
+                'Estes valores ficam salvos como referência. Eles ainda não '
+                'aplicam filtros ao Free Fire nem alteram as configurações '
+                'globais da tela. A compatibilidade será avaliada antes de '
+                'prometer esse tipo de ajuste.',
+                style: TextStyle(color: Colors.white70, fontSize: 10, height: 1.4),
+              )),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _visualSlider(String label, double value, IconData icon,
+      ValueChanged<double> onChanged) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Column(children: [
+      Row(children: [
+        Icon(icon, color: purple, size: 18),
+        const SizedBox(width: 8),
+        Expanded(child: Text(label, style: const TextStyle(
+          fontSize: 13, fontWeight: FontWeight.w600))),
+        Text(value.round().toString(), style: const TextStyle(
+          color: pink, fontWeight: FontWeight.w800)),
+      ]),
+      Slider(
+        min: 0, max: 100, divisions: 100,
+        value: value.clamp(0, 100),
+        onChanged: onChanged,
+      ),
+    ]),
   );
 
   Widget _axisCard(String title, String subtitle, double value,
