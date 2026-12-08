@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/services.dart';
 
 void main() => runApp(const SensiControlApp());
 
@@ -37,7 +38,9 @@ class SensitivityPage extends StatefulWidget {
   State<SensitivityPage> createState() => _SensitivityPageState();
 }
 
-class _SensitivityPageState extends State<SensitivityPage> {
+class _SensitivityPageState extends State<SensitivityPage> with WidgetsBindingObserver {
+  static const _displayChannel = MethodChannel('sensi_control/display');
+  bool canWriteSettings = false;
   double x = 95, y = 85;
   double brightness = 50, contrast = 50, saturation = 50, sharpness = 50;
   String profile = 'Personalizado';
@@ -53,7 +56,51 @@ class _SensitivityPageState extends State<SensitivityPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+    _refreshBrightnessPermission();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshBrightnessPermission();
+  }
+
+  Future<void> _refreshBrightnessPermission() async {
+    try {
+      final allowed = await _displayChannel.invokeMethod<bool>('hasWriteSettingsPermission') ?? false;
+      if (mounted) setState(() => canWriteSettings = allowed);
+    } on PlatformException {
+      if (mounted) setState(() => canWriteSettings = false);
+    }
+  }
+
+  Future<void> _requestBrightnessPermission() async {
+    try {
+      await _displayChannel.invokeMethod<void>('requestWriteSettingsPermission');
+    } on PlatformException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Não foi possível abrir a autorização: ${e.message ?? e.code}')),
+      );
+    }
+  }
+
+  Future<void> _changeBrightness(double value) async {
+    setState(() => brightness = value);
+    if (!canWriteSettings) return;
+    try {
+      await _displayChannel.invokeMethod<void>('setSystemBrightness', {'value': (value * 255 / 100).round()});
+    } on PlatformException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Falha ao aplicar brilho: ${e.message ?? e.code}')),
+      );
+    }
   }
 
   Future<void> _load() async {
@@ -304,8 +351,32 @@ class _SensitivityPageState extends State<SensitivityPage> {
         const Text('Personalize suas referências de imagem.',
           style: TextStyle(color: Colors.white54, fontSize: 11)),
         const SizedBox(height: 14),
-        _visualSlider('Brilho', brightness, Icons.wb_sunny_outlined,
-          (v) => setState(() => brightness = v)),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(12)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(canWriteSettings ? Icons.check_circle : Icons.lock_outline,
+                color: canWriteSettings ? Colors.greenAccent : pink, size: 18),
+              const SizedBox(width: 8),
+              Expanded(child: Text(canWriteSettings
+                ? 'Permissão de brilho do sistema ativada.'
+                : 'Autorize o Sensi Control para alterar o brilho geral da tela.',
+                style: const TextStyle(fontSize: 11, color: Colors.white70))),
+            ]),
+            if (!canWriteSettings) ...[
+              const SizedBox(height: 9),
+              Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(
+                onPressed: _requestBrightnessPermission,
+                icon: const Icon(Icons.settings, size: 16),
+                label: const Text('AUTORIZAR NAS CONFIGURAÇÕES'),
+              )),
+            ],
+          ]),
+        ),
+        const SizedBox(height: 12),
+        _visualSlider('Brilho da tela', brightness, Icons.wb_sunny_outlined,
+          _changeBrightness),
         _visualSlider('Contraste', contrast, Icons.tonality_rounded,
           (v) => setState(() => contrast = v)),
         _visualSlider('Saturação', saturation, Icons.color_lens_outlined,
@@ -353,7 +424,7 @@ class _SensitivityPageState extends State<SensitivityPage> {
       Slider(
         min: 0, max: 100, divisions: 100,
         value: value.clamp(0, 100),
-        onChanged: onChanged,
+        onChanged: label == 'Brilho da tela' && !canWriteSettings ? null : onChanged,
       ),
     ]),
   );
