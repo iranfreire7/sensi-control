@@ -384,6 +384,8 @@ class _SensitivityPageState extends State<SensitivityPage> with WidgetsBindingOb
         _visualSlider('Nitidez', sharpness, Icons.center_focus_strong_rounded,
           (v) => setState(() => sharpness = v)),
         const SizedBox(height: 10),
+        _previewCard(),
+        const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -397,8 +399,8 @@ class _SensitivityPageState extends State<SensitivityPage> with WidgetsBindingOb
               SizedBox(width: 8),
               Expanded(child: Text(
                 'O brilho altera a configuração geral da tela quando a autorização está ativa. '
-                'Contraste, saturação e nitidez continuam salvos apenas como referência; '
-                'não aplicam filtros ao Free Fire.',
+                'Contraste e saturação ajustam a prévia ilustrativa acima; nitidez reforça suas bordas. '
+                'Esses efeitos não são aplicados ao Free Fire nem a outros aplicativos.',
                 style: TextStyle(color: Colors.white70, fontSize: 10, height: 1.4),
               )),
             ],
@@ -407,6 +409,134 @@ class _SensitivityPageState extends State<SensitivityPage> with WidgetsBindingOb
       ],
     ),
   );
+
+  List<double> _saturationMatrix(double value) {
+    final s = value / 50.0;
+    final r = 0.213 * (1 - s);
+    final g = 0.715 * (1 - s);
+    final b = 0.072 * (1 - s);
+    return [
+      r + s, g, b, 0, 0,
+      r, g + s, b, 0, 0,
+      r, g, b + s, 0, 0,
+      0, 0, 0, 1, 0,
+    ];
+  }
+
+  Widget _previewCard() {
+    final contrastFactor = contrast / 50.0;
+    final contrastOffset = 128.0 * (1.0 - contrastFactor);
+    final edgeWidth = 0.5 + (sharpness / 100.0) * 2.5;
+    final edgeOpacity = 0.15 + (sharpness / 100.0) * 0.55;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF100D19),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: purple.withValues(alpha: .35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(children: [
+            Icon(Icons.visibility_outlined, color: pink, size: 17),
+            SizedBox(width: 7),
+            Text('PRÉVIA DOS AJUSTES', style: TextStyle(
+              fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1)),
+          ]),
+          const SizedBox(height: 5),
+          const Text('Ajuste os controles e observe a simulação abaixo.',
+            style: TextStyle(color: Colors.white54, fontSize: 10)),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: ColorFiltered(
+              colorFilter: ColorFilter.matrix(_saturationMatrix(saturation)),
+              child: ColorFiltered(
+                colorFilter: ColorFilter.matrix([
+                  contrastFactor, 0, 0, 0, contrastOffset,
+                  0, contrastFactor, 0, 0, contrastOffset,
+                  0, 0, contrastFactor, 0, contrastOffset,
+                  0, 0, 0, 1, 0,
+                ]),
+                child: Container(
+                  height: 142,
+                  width: double.infinity,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF321C58), Color(0xFF111827), Color(0xFF7A245B)],
+                    ),
+                  ),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        right: -20, top: -35,
+                        child: Container(
+                          width: 145, height: 145,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0xFFFF4C9A),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 22, top: 22,
+                        child: Container(
+                          width: 72, height: 72,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18),
+                            color: const Color(0xFF9D70FF),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: edgeOpacity),
+                              width: edgeWidth,
+                            ),
+                          ),
+                          child: const Icon(Icons.bolt_rounded,
+                            size: 42, color: Colors.white),
+                        ),
+                      ),
+                      const Positioned(
+                        left: 108, bottom: 25,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('SENSI CONTROL', style: TextStyle(
+                              color: Colors.white, fontSize: 13,
+                              fontWeight: FontWeight.w900, letterSpacing: 1)),
+                            Text('Prévia de cores e detalhes', style: TextStyle(
+                              color: Colors.white, fontSize: 9)),
+                          ],
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: edgeOpacity),
+                                width: edgeWidth,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 7),
+          const Text(
+            'Simulação ilustrativa dentro do app. Não aplica filtros ao Free Fire nem altera a imagem de outros aplicativos.',
+            style: TextStyle(color: Colors.white54, fontSize: 9, height: 1.35),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _visualSlider(String label, double value, IconData icon,
       ValueChanged<double> onChanged) => Padding(
