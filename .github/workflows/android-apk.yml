@@ -140,12 +140,12 @@ jobs:
             override fun onBind(intent: Intent?): IBinder? = null
             override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
               removePanel()
-              val x=intent?.getIntExtra("x",95)?:95; val y=intent?.getIntExtra("y",85)?:85
+              val sensiX=intent?.getIntExtra("x",95)?:95; val sensiY=intent?.getIntExtra("y",85)?:85
               val profile=intent?.getStringExtra("profile")?:"Personalizado"
               wm=getSystemService(WINDOW_SERVICE) as WindowManager
               val box=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(16,12,16,8); setBackgroundColor(0xEE171322.toInt()) }
               val heading=TextView(this).apply { text="SENSI CONTROL • $profile"; textSize=13f; setTextColor(0xFFFF3D9A.toInt()) }
-              val values=TextView(this).apply { text="Eixo X: $x    Eixo Y: $y"; textSize=15f; setTextColor(0xFFFFFFFF.toInt()); setPadding(0,8,0,4) }
+              val values=TextView(this).apply { text="Eixo X: $sensiX    Eixo Y: $sensiY"; textSize=15f; setTextColor(0xFFFFFFFF.toInt()); setPadding(0,8,0,4) }
               val close=Button(this).apply { text="FECHAR"; setOnClickListener { stopSelf() } }
               box.addView(heading); box.addView(values); box.addView(close)
               lp=WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.WRAP_CONTENT,
