@@ -41,6 +41,8 @@ class SensitivityPage extends StatefulWidget {
 class _SensitivityPageState extends State<SensitivityPage> with WidgetsBindingObserver {
   static const _displayChannel = MethodChannel('sensi_control/display');
   bool canWriteSettings = false;
+  bool canDrawOverlays = false;
+  bool overlayRunning = false;
   double x = 95, y = 85;
   double brightness = 50, contrast = 50, saturation = 50, sharpness = 50;
   String profile = 'Personalizado';
@@ -59,6 +61,7 @@ class _SensitivityPageState extends State<SensitivityPage> with WidgetsBindingOb
     WidgetsBinding.instance.addObserver(this);
     _load();
     _refreshBrightnessPermission();
+    _refreshOverlayPermission();
   }
 
   @override
@@ -78,6 +81,44 @@ class _SensitivityPageState extends State<SensitivityPage> with WidgetsBindingOb
       if (mounted) setState(() => canWriteSettings = allowed);
     } on PlatformException {
       if (mounted) setState(() => canWriteSettings = false);
+    }
+  }
+
+  Future<void> _refreshOverlayPermission() async {
+    try {
+      final allowed = await _displayChannel.invokeMethod<bool>('hasOverlayPermission') ?? false;
+      if (mounted) setState(() => canDrawOverlays = allowed);
+    } on PlatformException {
+      if (mounted) setState(() => canDrawOverlays = false);
+    }
+  }
+
+  Future<void> _requestOverlayPermission() async {
+    try {
+      await _displayChannel.invokeMethod<void>('requestOverlayPermission');
+    } on PlatformException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Não foi possível abrir a autorização: ${e.message ?? e.code}')),
+      );
+    }
+  }
+
+  Future<void> _toggleOverlay() async {
+    if (!canDrawOverlays) { await _requestOverlayPermission(); return; }
+    try {
+      if (overlayRunning) {
+        await _displayChannel.invokeMethod<void>('stopGameOverlay');
+        if (mounted) setState(() => overlayRunning = false);
+      } else {
+        await _displayChannel.invokeMethod<void>('startGameOverlay', {
+          'x': x.round(), 'y': y.round(), 'profile': profile,
+        });
+        if (mounted) setState(() => overlayRunning = true);
+      }
+    } on PlatformException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Falha no painel flutuante: ${e.message ?? e.code}')),
+      );
     }
   }
 
@@ -211,6 +252,8 @@ class _SensitivityPageState extends State<SensitivityPage> with WidgetsBindingOb
                       fontWeight: FontWeight.w800)),
                   const SizedBox(height: 22),
                   _gameCard(),
+                  const SizedBox(height: 14),
+                  _overlayCard(),
                   const SizedBox(height: 18),
                   _profileCard(),
                   const SizedBox(height: 14),
@@ -272,6 +315,32 @@ class _SensitivityPageState extends State<SensitivityPage> with WidgetsBindingOb
       ),
     );
   }
+
+  Widget _overlayCard() => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: purple.withValues(alpha: .35))),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Row(children: [Icon(Icons.picture_in_picture_alt_rounded, color: pink),
+        SizedBox(width: 9), Text('MODO DE JOGO', style: TextStyle(
+          fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1.1))]),
+      const SizedBox(height: 7),
+      Text(canDrawOverlays ? 'Permissão para aparecer sobre outros aplicativos ativada.'
+        : 'Autorize o painel para aparecer por cima dos jogos.',
+        style: const TextStyle(color: Colors.white70, fontSize: 11)),
+      const SizedBox(height: 10),
+      SizedBox(width: double.infinity, child: FilledButton.icon(
+        onPressed: canDrawOverlays ? _toggleOverlay : _requestOverlayPermission,
+        icon: Icon(overlayRunning ? Icons.stop_circle_outlined : Icons.open_in_new_rounded),
+        label: Text(!canDrawOverlays ? 'AUTORIZAR SOBRE OUTROS APPS'
+          : overlayRunning ? 'DESATIVAR PAINEL FLUTUANTE' : 'ATIVAR PAINEL FLUTUANTE'),
+        style: FilledButton.styleFrom(backgroundColor:
+          overlayRunning ? const Color(0xFF7A294B) : purple))),
+      const SizedBox(height: 5),
+      const Text('O painel mostra o perfil e os valores X/Y enquanto você usa outro app. Ele não injeta comandos nem altera a sensibilidade interna do jogo.',
+        style: TextStyle(color: Colors.white54, fontSize: 10, height: 1.35)),
+    ]),
+  );
 
   Widget _gameCard() => Container(
     padding: const EdgeInsets.all(17),
