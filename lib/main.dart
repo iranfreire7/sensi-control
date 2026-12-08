@@ -72,7 +72,10 @@ class _SensitivityPageState extends State<SensitivityPage> with WidgetsBindingOb
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refreshBrightnessPermission();
+    if (state == AppLifecycleState.resumed) {
+      _refreshBrightnessPermission();
+      _refreshOverlayPermission();
+    }
   }
 
   Future<void> _refreshBrightnessPermission() async {
