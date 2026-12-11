@@ -13,3 +13,5 @@ Este app não se conecta ao Free Fire, não lê tela/memória/arquivos/tráfego 
 
 ## Compilação
 Use Android Studio recente, JDK 17 e Android SDK 35. Abra esta pasta como projeto Gradle e gere o APK em Build > Build APK(s).
+
+O build automatizado está configurado no GitHub Actions para a branch headlock-esp-training.
